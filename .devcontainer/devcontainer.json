@@ -1,0 +1,45 @@
+{
+    "name": "ROS 2 Humble Workspace",
+    "remoteUser": "rosdev",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "args": {
+            "USERNAME": "rosdev",
+            "GID": "1000",
+            "UID": "1000"
+        }
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-vscode.cmake-tools",
+                "ms-vscode.cpptools",
+                "ranch-hand-robotics.rde-ros-2"
+            ],
+            "settings": {
+                "files.associations": {
+                    "*.rviz": "yaml",
+                    "*.srdf": "xml",
+                    "*.urdf": "xml",
+                    "*.xacro": "xml"
+                }
+            }
+        }
+    },
+    "workspaceFolder": "/home/rosdev/ros2_ws",
+    "workspaceMount": "source=${localWorkspaceFolder},target=/home/rosdev/ros2_ws/src/ROS2---8-as-csoport,type=bind",
+    "mounts": [
+        "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind",
+        // "type=bind,source=${localWorkspaceFolder}/.devcontainer/certs,target=/tmp/certs,readonly"
+    ],
+    "containerEnv": {
+        "DISPLAY": "${localEnv:DISPLAY}",
+        "XDG_RUNTIME_DIR": "${localEnv:XDG_RUNTIME_DIR}",
+        "QT_X11_NO_MITSHM": "1",
+        "LIBGL_ALWAYS_SOFTWARE": "0"
+    },
+    "runArgs": [
+        "--net=host"
+    ],
+    "postCreateCommand": "bash src/ROS2---8-as-csoport/.devcontainer/init-corporate-trust.sh && bash src/ROS2---8-as-csoport/.devcontainer/download-ros-dependencies.sh"
+}
