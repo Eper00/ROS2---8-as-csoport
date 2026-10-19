@@ -1,0 +1,29 @@
+# ros2_control vezérlők (a szimulált KUKA mock hardverhez).
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz, ennyiszer fut le másodpercenként a vezérlési ciklus
+
+    # Pályakövető vezérlő: időzített csuklópályát (JointTrajectory) kap a MoveIt-től,
+    # és interpolálva kiadja a csuklóknak a pozícióparancsokat
+    manipulator_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    # A hardver csuklóállapotait kiküldi a /joint_states topicra
+    # (ebből tudja a MoveIt és a robot_state_publisher, hol van a robot)
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+manipulator_controller:
+  ros__parameters:
+    joints:
+      - joint_1
+      - joint_2
+      - joint_3
+      - joint_4
+      - joint_5
+      - joint_6
+    command_interfaces:
+      - position   # pozícióparancsot küld a csuklóknak
+    state_interfaces:
+      - position   # visszaolvasott állapot
+      - velocity

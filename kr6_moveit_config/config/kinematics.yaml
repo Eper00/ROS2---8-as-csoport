@@ -1,0 +1,10 @@
+# Inverz kinematika (IK) beállításai planning groupokként.
+# Az IK a TCP célpózából (pozíció + orientáció) számolja ki a csuklószögeket,
+# pl. amikor RViz-ben a gömböt húzod, vagy kódból setPoseTarget()-et hívsz.
+manipulator:
+  # KDL: általános, numerikus (iteratív) IK megoldó, bármilyen láncra működik
+  kinematics_solver: kdl_kinematics_plugin/KDLKinematicsPlugin
+  # Redundáns csuklóknál a keresés lépésköze [rad] (6 tengelyes robotnál nincs szerepe)
+  kinematics_solver_search_resolution: 0.005
+  # Ennyi ideig [s] próbálkozik egy IK megoldással, mielőtt feladja
+  kinematics_solver_timeout: 0.05

@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!-- A MoveIt által használt robotleírás (URDF). A KUKA hivatalos leírását töltjük be
+     változtatás nélkül: szegmensek, csuklók, csuklóhatárok, 3D modellek és a
+     ros2_control hardverleírás. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="kr6_r900_2">
+    <!-- A KUKA URDF "mode" argumentuma választja ki a ros2_control hardvert:
+           hardware = valódi robot (RSI), mock = szimulált, gazebo = Gazebo.
+         Itt mock-ra állítjuk. Az include ELŐTT kell megadni, mert xacro-ban
+         az argumentum első megadása számít, így felülírja a "hardware" alapértéket. -->
+    <xacro:arg name="mode" default="mock"/>
+
+    <xacro:include filename="$(find kuka_agilus_support)/urdf/kr6_r900_2.urdf.xacro" />
+</robot>

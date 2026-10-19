@@ -1,0 +1,44 @@
+# OMPL tervező pipeline. Az egyes tervezők (RRTConnect stb.) paraméterei
+# a moveit_configs_utils csomag ompl_defaults.yaml fájljából töltődnek be automatikusan.
+planning_plugin: ompl_interface/OMPLPlanner
+start_state_max_bounds_error: 0.1
+jiggle_fraction: 0.05
+# A tervezés előtt/után lefutó lépések. Az AddTimeOptimalParameterization (TOTG)
+# időzíti a pályát a joint_limits.yaml alapján -> ebből jön a pályaidő.
+request_adapters: >-
+    default_planner_request_adapters/AddTimeOptimalParameterization
+    default_planner_request_adapters/ResolveConstraintFrames
+    default_planner_request_adapters/FixWorkspaceBounds
+    default_planner_request_adapters/FixStartStateBounds
+    default_planner_request_adapters/FixStartStateCollision
+    default_planner_request_adapters/FixStartStatePathConstraints
+
+manipulator:
+  # Ezt használja, ha a kérés nem ad meg tervezőt
+  default_planner_config: RRTConnect
+  # A grouphoz választható tervezők (RViz Context fül, ill. setPlannerId() kódból)
+  planner_configs:
+    - RRTConnect
+    - RRT
+    - RRTstar
+    - TRRT
+    - BiTRRT
+    - LBTRRT
+    - PRM
+    - PRMstar
+    - LazyPRM
+    - LazyPRMstar
+    - FMT
+    - BFMT
+    - KPIECE
+    - BKPIECE
+    - LBKPIECE
+    - EST
+    - BiEST
+    - ProjEST
+    - SBL
+    - PDST
+    - STRIDE
+    - SPARS
+    - SPARStwo
+    - AnytimePathShortening

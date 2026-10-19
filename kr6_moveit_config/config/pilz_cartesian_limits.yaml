@@ -1,0 +1,7 @@
+# A Pilz tervező Descartes-térbeli korlátai (csak a LIN és CIRC mozgásoknál számít,
+# ahol a TCP egyenes vonalon / köríven halad). A PTP a joint_limits.yaml-t használja.
+cartesian_limits:
+  max_trans_vel: 1.0    # max. TCP sebesség [m/s]
+  max_trans_acc: 2.25   # max. TCP gyorsulás [m/s^2]
+  max_trans_dec: -5.0   # max. TCP lassulás [m/s^2] (negatív előjellel)
+  max_rot_vel: 1.57     # max. TCP szögsebesség [rad/s]

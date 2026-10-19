@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SRDF (Semantic Robot Description Format): a URDF kiegészítése MoveIt-specifikus
+     információkkal. A URDF írja le a robot fizikai felépítését (szegmensek, csuklók,
+     3D modellek), az SRDF pedig azt, hogy ebből mit hogyan tervezzen a MoveIt. -->
+<robot name="kr6_r900_2">
+    <!-- PLANNING GROUP: a csuklók halmaza, amire a MoveIt pályát tervez.
+         A lánc a base_link-től a tool0-ig (a robot pereme) tart, így joint_1..joint_6
+         mind benne van. A kódban erre a névre hivatkozunk:
+         MoveGroupInterface(node, "manipulator") -->
+    <group name="manipulator">
+        <chain base_link="base_link" tip_link="tool0"/>
+    </group>
+
+    <!-- Elnevezett póz (csuklószögek radiánban). RViz-ben a Goal State listából
+         választható, kódból: setNamedTarget("home") -->
+    <group_state name="home" group="manipulator">
+        <joint name="joint_1" value="0"/>
+        <joint name="joint_2" value="-1.5701"/>
+        <joint name="joint_3" value="0"/>
+        <joint name="joint_4" value="0"/>
+        <joint name="joint_5" value="0"/>
+        <joint name="joint_6" value="0"/>
+    </group_state>
+
+    <!-- Önütközés-vizsgálat kikapcsolása olyan szegmenspárokra, amelyek
+         - "Adjacent": szomszédosak (a csuklónál mindig érintkeznek), vagy
+         - "Never": véletlen mintavétel alapján soha nem ütközhetnek.
+         Ez gyorsítja a tervezést, és enélkül a szomszédos szegmensek "ütközése"
+         miatt a MoveIt semmilyen pályát nem találna.
+         Generálás: Setup Assistant -> Self-Collisions, vagy
+         ros2 run moveit_setup_assistant collisions_updater -->
+    <disable_collisions link1="base_link" link2="link_1" reason="Adjacent"/>
+    <disable_collisions link1="link_1" link2="link_2" reason="Adjacent"/>
+    <disable_collisions link1="link_1" link2="link_3" reason="Never"/>
+    <disable_collisions link1="link_2" link2="link_3" reason="Adjacent"/>
+    <disable_collisions link1="link_2" link2="link_5" reason="Never"/>
+    <disable_collisions link1="link_2" link2="link_6" reason="Never"/>
+    <disable_collisions link1="link_3" link2="link_4" reason="Adjacent"/>
+    <disable_collisions link1="link_3" link2="link_5" reason="Never"/>
+    <disable_collisions link1="link_3" link2="link_6" reason="Never"/>
+    <disable_collisions link1="link_4" link2="link_5" reason="Adjacent"/>
+    <disable_collisions link1="link_5" link2="link_6" reason="Adjacent"/>
+</robot>

@@ -1,0 +1,21 @@
+# Melyik ros2_control vezérlőnek küldje a MoveIt a megtervezett pályát.
+
+moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControllerManager
+
+moveit_simple_controller_manager:
+  controller_names:
+    - manipulator_controller
+
+  manipulator_controller:
+    # A pálya egy FollowJointTrajectory action-ön keresztül megy a vezérlőhöz
+    type: FollowJointTrajectory
+    # Az action teljes neve: /manipulator_controller/follow_joint_trajectory
+    action_ns: follow_joint_trajectory
+    default: true
+    joints:
+      - joint_1
+      - joint_2
+      - joint_3
+      - joint_4
+      - joint_5
+      - joint_6
