@@ -11,18 +11,19 @@
 #   ros2 launch kr6_moveit_config demo.launch.py [use_rviz:=false]
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, RegisterEventHandler, TimerAction
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from moveit_configs_utils import MoveItConfigsBuilder
+from launch.event_handlers import OnProcessExit, OnProcessStart
 
 
 def generate_launch_description():
     # Összegyűjti a config/ mappa fájljait (URDF, SRDF, kinematika, csuklóhatárok,
     # vezérlők) és a tervezők (OMPL, Pilz, CHOMP) alapbeállításait
     moveit_config = MoveItConfigsBuilder(
-        "kr6_r900_2", package_name="kr6_moveit_config"
+        "kr6_r900_2", package_name="kr6_benchmark"
     ).to_moveit_configs()
     config_dir = moveit_config.package_path / "config"
 
@@ -43,21 +44,43 @@ def generate_launch_description():
     )
 
     # A vezérlők a ros2_controllers.yaml-ban vannak definiálva
-    spawners = [
-        Node(
-            package="controller_manager",
-            executable="spawner",
-            arguments=[controller],
-            output="screen",
-        )
-        for controller in ["joint_state_broadcaster", "manipulator_controller"]
-    ]
+    joint_state_broadcaster_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["joint_state_broadcaster"],
+        output="screen",
+    )
+
+    manipulator_controller_spawner = Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["manipulator_controller"],
+        output="screen",
+    )
 
     move_group = Node(
         package="moveit_ros_move_group",
         executable="move_group",
         output="screen",
         parameters=[moveit_config.to_dict()],
+    )
+
+    benchmark_runner = Node(
+        package="kr6_benchmark",
+        executable="kr6_benchmark",
+        output="screen",
+        parameters=[
+            moveit_config.to_dict(), 
+            {
+                "pipeline_ids": ["pilz_industrial_motion_planner", "ompl", "ompl", "ompl"],
+                "planner_ids": ["PTP", "RRTConnect", "RRT", "PRM"],
+                "runs": [10, 10, 10, 10],
+                "planning_times": [10.0, 20.0, 20.0, 20.0],
+                "velocity_scalings": [0.5, 0.5, 0.5, 0.5],
+                "acceleration_scalings": [0.5, 0.5, 0.5, 0.5],
+            },
+        ],
+        condition=IfCondition(LaunchConfiguration("run_motion_client")),
     )
 
     # Az RViz-nek is kellenek a robotleírások és a kinematika, mert a
@@ -80,10 +103,37 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("use_rviz", default_value="true"),
+            DeclareLaunchArgument("run_motion_client", default_value="false"),
             robot_state_publisher,
             ros2_control_node,
-            *spawners,
-            move_group,
-            rviz,
+            joint_state_broadcaster_spawner,
+            RegisterEventHandler(
+                OnProcessExit(
+                    target_action=joint_state_broadcaster_spawner,
+                    on_exit=[manipulator_controller_spawner],
+                )
+            ),
+            RegisterEventHandler(
+                OnProcessExit(
+                    target_action=manipulator_controller_spawner,
+                    on_exit=[
+                        move_group
+                    ],
+                )
+            ),
+            RegisterEventHandler(
+                OnProcessStart(
+                    target_action=move_group,
+                    on_start=[
+                        rviz,
+                    ],
+                )
+            ),
+            RegisterEventHandler(
+                OnProcessStart(
+                    target_action=rviz,
+                    on_start=[TimerAction(period=5.0, actions=[benchmark_runner])],
+                )
+            )
         ]
     )

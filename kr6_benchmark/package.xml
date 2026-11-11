@@ -1,14 +1,18 @@
 <?xml version="1.0"?>
-<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>kr6_moveit_config</name>
-  <version>0.1.0</version>
-  <description>MoveIt konfiguráció a KUKA KR 6 R900-2 robothoz (szimulált hardverrel, RViz-zel)</description>
-  <maintainer email="eprestamas@gmail.com">tomi</maintainer>
-  <license>BSD</license>
+  <name>kr6_benchmark</name>
+  <version>0.0.1</version>
+  <description>Motion planning client for the KUKA KR 6 robot.</description>
+
+  <maintainer email="kommarci03@gmail.com">Marci</maintainer>
+  <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <depend>rclcpp</depend>
+  <depend>moveit_ros_planning_interface</depend>
+  <depend>eigen</depend>
+  
   <!-- Robot leírás és szimulált hardver (KUKA) -->
   <exec_depend>kuka_agilus_support</exec_depend>
   <exec_depend>kuka_mock_hardware_interface</exec_depend>
