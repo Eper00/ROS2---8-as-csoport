@@ -72,12 +72,16 @@ def generate_launch_description():
         parameters=[
             moveit_config.to_dict(), 
             {
-                "pipeline_ids": ["pilz_industrial_motion_planner", "ompl", "ompl", "ompl"],
-                "planner_ids": ["PTP", "RRTConnect", "RRT", "PRM"],
-                "runs": [10, 10, 10, 10],
-                "planning_times": [10.0, 20.0, 20.0, 20.0],
-                "velocity_scalings": [0.5, 0.5, 0.5, 0.5],
-                "acceleration_scalings": [0.5, 0.5, 0.5, 0.5],
+                # ===== MÓDOSÍTVA: CHOMP felvéve, és minden tervező két skálázással fut =====
+                # (eredetileg: PTP, RRTConnect, RRT, PRM, csak 0,5-ös skálázással)
+                "pipeline_ids": ["pilz_industrial_motion_planner", "ompl", "ompl", "ompl", "chomp"] * 2,
+                "planner_ids": ["PTP", "RRTConnect", "RRT", "PRM", "CHOMP"] * 2,
+                "runs": [10] * 10,
+                "planning_times": [10.0, 20.0, 20.0, 20.0, 20.0] * 2,
+                # 0.5-ös, majd teljes (1.0) sebesség- és gyorsulásskálázás
+                "velocity_scalings": [0.5] * 5 + [1.0] * 5,
+                "acceleration_scalings": [0.5] * 5 + [1.0] * 5,
+                # ===== MÓDOSÍTVA vége =====
             },
         ],
         condition=IfCondition(LaunchConfiguration("run_motion_client")),

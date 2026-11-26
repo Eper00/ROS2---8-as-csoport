@@ -1,6 +1,22 @@
+// =====================================================================================
+// KPI-k számítása egy megtervezett pályából, és összegzésük egy ciklusra.
+//
+// Jelölések az eredeti kódhoz képest (d8f3a20 commit):
+//   // ===== ÚJ: ... =====  ...  // ===== ÚJ vége =====   új kód
+// =====================================================================================
+
+// ===== ÚJ: std::min, numeric_limits, std::vector az új KPI-khoz =====
+#include <algorithm>
+// ===== ÚJ vége =====
 #include <cmath>
+// ===== ÚJ =====
+#include <limits>
+// ===== ÚJ vége =====
 #include <memory>
 #include <string>
+// ===== ÚJ =====
+#include <vector>
+// ===== ÚJ vége =====
 
 #include <Eigen/Core>
 #include <rclcpp/rclcpp.hpp>
@@ -10,6 +26,7 @@
 
 namespace kpi {
 
+    // Egy mozgás vagy egy teljes ciklus mutatói
     struct KPIMetrics {
         bool success = false;
         double planning_time = 0.0;               // [s]    sum of plan.planning_time_
@@ -17,11 +34,20 @@ namespace kpi {
         double tcp_trajectory_length = 0.0;       // [m]    sum
         double max_joint_angular_velocity = 0.0;  // [rad/s] max over the whole cycle
         double smoothness = 0.0;                  // [rad^2/s^5] sum of integral of jerk^2 dt (lower = smoother)
+        // ===== ÚJ: új KPI-k =====
+        // csuklóhatár-tartalék: a ciklus során a csuklók legkisebb távolsága a pozícióhatáruktól
+        double joint_limit_margin = std::numeric_limits<double>::infinity();  // [rad] min distance to a position limit
+        // valós ciklusidő: tervezés + végrehajtás + kommunikáció, mért idő (a DoCycle tölti ki)
+        double wall_time = 0.0;                   // [s]    measured duration of the cycle (planning + execution)
+        // az egyes mozgások tervezett időtartama, sorrendben (szakaszonkénti bontáshoz)
+        std::vector<double> segment_times;        // [s]    planned duration of each move
+        // ===== ÚJ vége =====
     };
 
 
+    // Egy megtervezett (időzített) pálya KPI-jai
     KPIMetrics ComputeKPI(
-        const moveit::planning_interface::MoveGroupInterface::Plan &plan, 
+        const moveit::planning_interface::MoveGroupInterface::Plan &plan,
         moveit::planning_interface::MoveGroupInterface &mgi)
     {
         KPIMetrics k;
@@ -41,6 +67,23 @@ namespace kpi {
             for (size_t j = 0; j < p.velocities.size(); ++j)
                 k.max_joint_angular_velocity =
                     std::max(k.max_joint_angular_velocity, std::abs(p.velocities[j]));
+
+        // ===== ÚJ: csuklóhatár-tartalék =====
+        // Minden pályapontban és minden csuklóra: távolság az alsó és a felső pozícióhatártól
+        // (a robotmodell, vagyis az URDF szerint); ezek minimuma a tartalék.
+        // --- joint limit margin: closest approach to a position limit ------------
+        {
+            const auto model = mgi.getRobotModel();
+            const auto &names = plan.trajectory_.joint_trajectory.joint_names;
+            for (size_t j = 0; j < n; ++j) {
+                const auto &b = model->getVariableBounds(names[j]);
+                if (!b.position_bounded_) continue;
+                for (const auto &p : pts)
+                    k.joint_limit_margin = std::min(k.joint_limit_margin,
+                        std::min(p.positions[j] - b.min_position_, b.max_position_ - p.positions[j]));
+            }
+        }
+        // ===== ÚJ vége =====
 
         // --- smoothness: integral of squared jerk (joint space) -----------------
         // Uses the accelerations if the planner filled them, otherwise
@@ -90,8 +133,9 @@ namespace kpi {
         return k;
     }
 
+    // Egy mozgás KPI-jainak hozzáadása a ciklus összesítőjéhez
     void Accumulate(
-        KPIMetrics &total, 
+        KPIMetrics &total,
         const KPIMetrics &seg)
     {
         total.planning_time += seg.planning_time;
@@ -99,5 +143,9 @@ namespace kpi {
         total.tcp_trajectory_length += seg.tcp_trajectory_length;
         total.max_joint_angular_velocity = std::max(total.max_joint_angular_velocity, seg.max_joint_angular_velocity);
         total.smoothness += seg.smoothness;
+        // ===== ÚJ: a tartalék a ciklus minimuma, a szakaszidőket sorban eltároljuk =====
+        total.joint_limit_margin = std::min(total.joint_limit_margin, seg.joint_limit_margin);
+        total.segment_times.push_back(seg.exec_time);
+        // ===== ÚJ vége =====
     }
 }

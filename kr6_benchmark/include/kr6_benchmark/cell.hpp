@@ -18,9 +18,14 @@ namespace cell
     constexpr Rgba kDark{0.2f, 0.2f, 0.2f, 1.0f};
     constexpr Rgba kBrown{0.55f, 0.4f, 0.25f, 1.0f};
 
-    constexpr double kInnerSize = 0.20; // machine tool inner edge
+    // ===== MÓDOSÍTVA: a szerszámgép mérete a kiírás szerint =====
+    // Eredetileg a belső méret volt 20 cm (külső 24 cm). A kiírás 20x20x20 cm-es, 2 cm falvastagságú
+    // kockát ír elő, ezért most a külső méret 20 cm, a belső 16 cm. A nyitott oldal a robot felé (-x) néz.
+    // Machine tool: 20x20x20 cm cube with 2 cm walls (task specification), open towards the robot (-x)
+    constexpr double kOuterSize = 0.20; // machine tool outer edge
     constexpr double kWall = 0.02;      // wall thickness
-    constexpr double kOuterSize = kInnerSize + 2 * kWall;
+    constexpr double kInnerSize = kOuterSize - 2 * kWall;  // 16 cm
+    // ===== MÓDOSÍTVA vége =====
     constexpr double kPart = 0.10;      // workpiece edge
     constexpr double kDrop = 0.30;      // conveyor is this much lower than the machine tool bottom
 
@@ -75,7 +80,9 @@ namespace cell
         const double conv_top = kMtZ - kDrop;
 
         // Keep the bottom wall's X coordinate unchanged.
-        // Move the other X-side wall outward to preserve the 20 cm inner dimension.
+        // ===== MÓDOSÍTVA (csak a komment): a hátsó fal a +x oldalon van, a -x oldal nyitott =====
+        // The back wall sits on the +x edge; the -x side is open.
+        // ===== MÓDOSÍTVA vége =====
         const double back_x = kMtX + inner_h + kWall / 2.0;
         const double left_y = kMtY + h - kWall / 2.0;
         const double right_y = kMtY - h + kWall / 2.0;

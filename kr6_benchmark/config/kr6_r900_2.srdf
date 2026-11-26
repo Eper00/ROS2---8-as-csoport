@@ -12,15 +12,19 @@
     </group>
 
     <!-- Elnevezett póz (csuklószögek radiánban). RViz-ben a Goal State listából
-         választható, kódból: setNamedTarget("home") -->
+         választható, kódból: setNamedTarget("home").
+         Felkar függőleges (joint_2 = -90°), könyök 90°-ban behajlítva (joint_3 = +90°).
+         ===== MÓDOSÍTVA: a home állás =====
+         Eredetileg joint_2 = -1.5701, joint_3 = 0 (felfelé kinyújtott kar). -->
     <group_state name="home" group="manipulator">
         <joint name="joint_1" value="0"/>
-        <joint name="joint_2" value="-1.5701"/>
-        <joint name="joint_3" value="0"/>
+        <joint name="joint_2" value="-1.5708"/>
+        <joint name="joint_3" value="1.5708"/>
         <joint name="joint_4" value="0"/>
         <joint name="joint_5" value="0"/>
         <joint name="joint_6" value="0"/>
     </group_state>
+    <!-- ===== MÓDOSÍTVA vége ===== -->
 
     <!-- Önütközés-vizsgálat kikapcsolása olyan szegmenspárokra, amelyek
          - "Adjacent": szomszédosak (a csuklónál mindig érintkeznek), vagy
