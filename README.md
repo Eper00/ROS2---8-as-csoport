@@ -1,47 +1,75 @@
 # Pályatervezők összehasonlítása – KUKA KR 6 R900-2
 
-ROS 2 Humble + MoveIt, szimulált robottal, RViz megjelenítéssel.
+ROS 2 Humble + MoveIt benchmarking szimulált robottal, RViz megjelenítéssel.
 
-## Csomagok
-
-| Csomag | Tartalom |
-|---|---|
-| `kr6_moveit_config` | MoveIt konfiguráció: tervezés és végrehajtás szimulált (mock) hardveren |
-| `kr6_cell` | A cella (szerszámgép, munkadarab, futószalag) megjelenítése RViz markerekként |
-
-## Indítás (a devcontainerben)
+## Package struktúra
 
 ```bash
-cd ~/ros2_ws
-colcon build --packages-up-to kr6_moveit_config kr6_cell
-source install/setup.bash
-
-# MoveIt + RViz: a robot végén lévő gömböt húzva Plan / Execute
-ros2 launch kr6_moveit_config demo.launch.py
-
-# Csak a robot és a cella megjelenítése, csúszkákkal mozgatható csuklókkal
-ros2 launch kr6_cell view_cell.launch.py
+kr6_benchmark                            # package gyökér
+├── CMakeLists.txt                       
+├── config                               # konfigurációs fájlok
+│   ├── chomp_planning.yaml              
+│   ├── joint_limits.yaml
+│   ├── kinematics.yaml
+│   ├── kr6_r900_2.srdf
+│   ├── kr6_r900_2.urdf.xacro
+│   ├── moveit_controllers.yaml
+│   ├── moveit.rviz
+│   ├── ompl_planning.yaml
+│   ├── pilz_cartesian_limits.yaml
+│   └── ros2_controllers.yaml
+├── include                              # a Node által felhasznált utility segédfüggvények
+│   └── kr6_benchmark
+│       ├── cell.hpp                       # a cellát, mint MoveIT planning scene-t létrehozó és menedzselő programrészek 
+│       ├── ik.hpp                         # a globális póz target-ek joint target-té alakításáért felelős programrész
+│       └── kpi.hpp                        # a benchmark során mért KPI metrikák kiszámításáért és akkumulálásáért felelős programrészek
+├── kr6_benchmark.csv                    # kimeneti fájl
+├── launch                               # indító fájl
+│   └── launch.py                        
+├── package.xml
+└── src                                  # a Node forráskódja
+    └── kr6_benchmark.cpp
 ```
 
-## Beállított pályatervezők
+## Build és indítás
 
-Három tervező pipeline van betöltve. Az RViz *Context* fülén, vagy kódból
-(`setPlanningPipelineId()` + `setPlannerId()`) lehet választani közülük.
+```bash
+# hoston (RViz GUI megjelenítéséhez):
+xhost +local:root
 
-| Pipeline (`pipeline_id`) | Tervezők (`planner_id`) | Alapértelmezett | Pálya időzítése |
+# devcontainer-ben:
+cd ~/ros2_ws
+
+# 1) build
+colcon build --packages-up-to kr6_benchmark && source install/setup.bash
+
+# 2) benchmark indítása RViz vizualizációval
+ros2 launch kr6_benchmark launch.py use_rviz:=True run_motion_client:=True
+```
+
+## Elérhető pályatervezők
+
+| Pipeline ID | Tervező ID | Pálya időzítése | Konfiguráció |
 |---|---|---|---|
-| `ompl` **(alapértelmezett pipeline)** | RRTConnect, RRT, RRTstar, TRRT, BiTRRT, LBTRRT, PRM, PRMstar, LazyPRM, LazyPRMstar, FMT, BFMT, KPIECE, BKPIECE, LBKPIECE, EST, BiEST, ProjEST, SBL, PDST, STRIDE, SPARS, SPARStwo, AnytimePathShortening | **RRTConnect** | TOTG (`joint_limits.yaml`) |
-| `pilz_industrial_motion_planner` | PTP, LIN, CIRC | PTP | saját (`joint_limits.yaml` + `pilz_cartesian_limits.yaml`)  ( EZ VALAMIÉRT NEM MŰKöDIK)|
-| `chomp` | CHOMP | CHOMP | TOTG (`joint_limits.yaml`) |
+| `ompl` | RRTConnect, RRT, RRTstar, TRRT, BiTRRT, LBTRRT, PRM, PRMstar, LazyPRM, LazyPRMstar, FMT, BFMT, KPIECE, BKPIECE, LBKPIECE, EST, BiEST, ProjEST, SBL, PDST, STRIDE, SPARS, SPARStwo, AnytimePathShortening | TOTG | [`kr6_moveit_config/config/ompl_planning.yaml`](kr6_moveit_config/config/ompl_planning.yaml) |
+| `pilz_industrial_motion_planner` | PTP, LIN, CIRC | saját | MoveIt beépített alapértelmezései |
+| `chomp` | CHOMP | TOTG | [`kr6_moveit_config/config/chomp_planning.yaml`](kr6_moveit_config/config/chomp_planning.yaml) |
 
-Ha a kérés nem ad meg tervezőt, **OMPL RRTConnect** fut.
+### Paraméterezés
 
-Hol van beállítva:
-- OMPL: [`kr6_moveit_config/config/ompl_planning.yaml`](kr6_moveit_config/config/ompl_planning.yaml)
-  (a tervezők paraméterei a MoveIt beépített alapértelmezései, `moveit_configs_utils/default_configs/ompl_defaults.yaml`)
-- Pilz, CHOMP: a MoveIt beépített alapértelmezései (`moveit_configs_utils/default_configs/`)
+A paraméterezéshez használt csukló sebesség- és gyorsulási határok: [`kr6_moveit_config/config/joint_limits.yaml`](kr6_moveit_config/config/joint_limits.yaml) (KUKA gyári értékek, 100% skálázás).
 
-A pályaidőt a csuklók sebesség- és gyorsulási határai adják:
-[`kr6_moveit_config/config/joint_limits.yaml`](kr6_moveit_config/config/joint_limits.yaml) (KUKA gyári értékek, 100% skálázás).
+## Benchmark módszertan
 
-Ha az RViz nem tud megnyílni (`could not connect to display`), a hoston: `xhost +local:`
+A `launch.py` fájlban beállított pipeline-ok és tervezők a megadott számú iterációban kerülnek futtatásra. A metrikák minden ciklus után egy rekord formájában a kimeneti csv fájlba kerülnek, amely alapján ezután lehetséges a KPI alapú statisztikai elemzés. A feladatot fix útvonalpontok definiálják, a tervezőknek így több szakaszban kell megoldani a feladatot. A precíziós mozgást igénylő szakaszokon minden futtatás során determinisztikus (Pilz LIN) mozgástervező pipeline végzi a feladatot. A determinisztikusságnak köszönhetően a teljes mozgás összehasonlítható marad.
+
+### A gyűjtött metrikák: 
+
+- sikeresség
+- tervezési idő
+- tervezett ciklusidő
+- valós ciklusidő
+- TCP úthossz
+- legnagyobb csuklósebesség
+- simaság
+- csuklóhatár-tartalék
